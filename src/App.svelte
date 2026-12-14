@@ -4,6 +4,7 @@
     AutoColumnSize,
     ContextMenu,
     CopyPaste,
+    ExportFile,
     registerPlugin,
   } from "handsontable/plugins";
   import "handsontable/styles/handsontable.min.css";
@@ -17,12 +18,16 @@
   registerPlugin(AutoColumnSize);
   registerPlugin(ContextMenu);
   registerPlugin(CopyPaste);
+  registerPlugin(ExportFile);
 
   const rowHeaderWidth = 64;
 
   let trimSpace = $state(false);
   let cutSpace = $state(false);
   let removeParentheses = $state(false);
+  let removeChaoDai = $state(false);
+  let removeNianHao = $state(false);
+  let removeDiQu = $state(false);
   let trim = $state(false);
   let trimCutset = $state("");
   let cut = $state(false);
@@ -40,13 +45,17 @@
 
   i18next.use(LanguageDetector).init({
     detection: {
-      order: ["querystring", "navigator"],
+      order: ["querystring", "localStorage", "navigator"],
+      caches: ["localStorage"],
       lookupQuerystring: "lang",
+      lookupLocalStorage: "lang",
+      convertDetectedLanguage: (lang) => lang.replace("-", "_").split("_")[0],
     },
-    //debug: true,
+    debug: true,
     resources: {
       zh: {
         translation: {
+          "Simple Text Processing": "多源数据标准化处理与比对支持工具",
           Data: "输入",
           Result: "输出",
           TrimSpace: "修剪空格",
@@ -61,6 +70,7 @@
           RegExp: "正则表达式",
           Process: "处理",
           "Copy Result": "复制结果",
+          Download: "下载",
           Clear: "清除",
         },
       },
@@ -96,6 +106,7 @@
       startRows: 1,
       tabMoves: { row: 1, col: 0 },
       themeName: "ht-theme-main",
+      exportFile: readOnly,
       licenseKey: "non-commercial-and-evaluation",
     };
     if (readOnly) {
@@ -160,6 +171,9 @@
     if (trimSpace) task.append(stp.trimSpace);
     if (cutSpace) task.append(stp.cutSpace);
     if (removeParentheses) task.append(...stp.removeParentheses.tasks);
+    if (removeChaoDai) task.append(stp.removeChaoDai);
+    if (removeNianHao) task.append(stp.removeNianHao);
+    if (removeDiQu) task.append(stp.removeDiQu);
     if (trim) task.append(new stp.trim(trimCutset));
     if (cut) task.append(new stp.cut(cutSep));
     if (removeByRegExp) {
@@ -223,6 +237,10 @@
       } else
         alert("This function requires a secure origin. (HTTPS or localhost)");
   };
+
+  const download = () => {
+    result.getPlugin("exportFile").downloadFile("csv", { filename: "result" });
+  };
 </script>
 
 <svelte:window
@@ -236,6 +254,7 @@
     onload={initOpenCC}
   >
   </script>
+  <title>{i18next.t("Simple Text Processing")}</title>
 </svelte:head>
 
 <header class="navbar navbar-expand navbar-light flex-column flex-md-row">
@@ -244,7 +263,7 @@
     href="/"
     style="font-size:24px"
   >
-    Simple Text Processing
+    {i18next.t("Simple Text Processing")}
   </a>
 </header>
 <div class="container-fluid">
@@ -266,6 +285,17 @@
         name={i18next.t("RemoveParentheses")}
         bind:checked={removeParentheses}
       />
+      <Checkbox
+        id="RemoveChaoDai"
+        name="去除朝代"
+        bind:checked={removeChaoDai}
+      />
+      <Checkbox
+        id="RemoveNianHao"
+        name="去除年号"
+        bind:checked={removeNianHao}
+      />
+      <Checkbox id="RemoveDiQu" name="去除地区" bind:checked={removeDiQu} />
       <br />
       <div class="form-check">
         <input
@@ -340,6 +370,16 @@
         disabled={loading}
       >
         {i18next.t("Copy Result")}
+      </button>
+      <br />
+      <br />
+      <button
+        onclick={download}
+        type="button"
+        class="btn btn-primary w-100"
+        disabled={loading}
+      >
+        {i18next.t("Download")}
       </button>
       <br />
       <br />
